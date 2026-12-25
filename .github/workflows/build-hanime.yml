@@ -3,6 +3,12 @@ name: Build hanime extension
 on:
   workflow_dispatch:
 
+# Manual builds only; a new run supersedes a queued/running one instead of
+# piling up identical APK builds.
+concurrency:
+  group: build-hanime
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -13,6 +19,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The build executes repo/dependency code; do not leave the
+          # checkout credential in git config for it to read.
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -31,3 +41,6 @@ jobs:
         with:
           name: hanime-apk
           path: src/en/hanime/build/outputs/apk/**/*.apk
+          # Fail instead of a green run with no APK if the glob ever drifts.
+          if-no-files-found: error
+          retention-days: 14
